@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Marauder C5 — BLE Web Control</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121a23; --panel2:#0e151d; --line:#1f2d3a;
+    --ink:#e6edf3; --dim:#8aa0b4; --accent:#35d07f; --accent2:#2b8cff;
+    --warn:#ffb020; --danger:#ff4d4d; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+       display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);
+         border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.3px}
+  header h1 small{color:var(--dim);font-weight:400}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--danger);box-shadow:0 0 8px var(--danger);flex:0 0 auto}
+  .dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .status{color:var(--dim);font-size:13px}
+  .spacer{flex:1}
+  button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);
+         border-radius:9px;padding:8px 12px;cursor:pointer;transition:.12s;white-space:nowrap}
+  button:hover:not(:disabled){border-color:var(--accent2);color:#fff}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:600}
+  button.danger{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:700}
+  main{flex:1;display:flex;min-height:0}
+  #term{flex:1;margin:0;padding:12px 14px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+        font-family:var(--mono);font-size:13px;color:#cfe3d4;background:#05080b}
+  aside{width:300px;flex:0 0 auto;border-left:1px solid var(--line);background:var(--panel);
+        overflow:auto;padding:12px;display:flex;flex-direction:column;gap:14px}
+  .group h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:0 0 8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .grid button{padding:8px 6px;font-size:13px}
+  .cmdbar{display:flex;gap:8px;padding:10px 12px;background:var(--panel);border-top:1px solid var(--line)}
+  .cmdbar input{flex:1;font-family:var(--mono);font-size:14px;color:var(--ink);background:#05080b;
+                border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  .cmdbar input:focus{outline:none;border-color:var(--accent2)}
+  #banner{display:none;padding:10px 14px;background:#2a1a00;color:var(--warn);border-bottom:1px solid #4a3200;font-size:13px}
+  #banner.show{display:block}
+  @media(max-width:720px){
+    main{flex-direction:column}
+    aside{width:auto;border-left:none;border-top:1px solid var(--line);max-height:46vh}
+    .grid{grid-template-columns:1fr 1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<header>
+  <span id="dot" class="dot"></span>
+  <h1>Marauder&nbsp;C5 <small>BLE Web Control</small></h1>
+  <span id="status" class="status">disconnected</span>
+  <span class="spacer"></span>
+  <button id="connectBtn" class="primary">Connect</button>
+  <button id="clearBtn" title="Clear terminal">Clear</button>
+</header>
+
+<div id="banner"></div>
+
+<main>
+  <pre id="term">Marauder C5 — BLE Web Control
+--------------------------------
+1. Power the XIAO ESP32-C5 (USB or power bank).
+2. Click "Connect" and pick "Marauder-C5".
+3. Type a command below, or use the buttons. Try: help
+
+Note: launching a WiFi scan/attack keeps this BLE link up.
+Launching a BLE feature (blespam/findmy/sniffbt) may briefly
+drop the link — it reconnects on its own when that op ends.
+
+</pre>
+  <aside>
+    <div class="group">
+      <h2>Scan · WiFi</h2>
+      <div class="grid">
+        <button data-cmd="scanap">scanap</button>
+        <button data-cmd="scansta">scansta</button>
+        <button data-cmd="sniffbeacon">beacons</button>
+        <button data-cmd="sniffprobe">probes</button>
+        <button data-cmd="sniffdeauth">deauths</button>
+        <button data-cmd="sniffpmkid">pmkid</button>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Target lists</h2>
+      <div class="grid">
+        <button data-cmd="list -a">list APs</button>
+        <button data-cmd="list -s">list STAs</button>
+        <button data-cmd="list -c">list SSIDs</button>
+        <button data-cmd="channel">channel</button>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Attacks · WiFi</h2>
+      <div class="grid">
+        <button data-cmd="attack -t deauth">deauth</button>
+        <button data-cmd="attack -t beacon">beacon</button>
+        <button data-cmd="attack -t probe">probe</button>
+        <button data-cmd="attack -t rickroll">rickroll</button>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Bluetooth</h2>
+      <div class="grid">
+        <button data-cmd="sniffbt">sniffbt</button>
+        <button data-cmd="blespam">blespam</button>
+        <button data-cmd="findmy">findmy</button>
+        <button data-cmd="sniffskim">skimmers</button>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Info · GPS</h2>
+      <div class="grid">
+        <button data-cmd="help">help</button>
+        <button data-cmd="settings">settings</button>
+        <button data-cmd="gpsdata">gpsdata</button>
+        <button data-cmd="reboot">reboot</button>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Control</h2>
+      <button id="stopBtn" class="danger" style="width:100%" data-cmd="stopscan -f">■ STOP (stopscan)</button>
+    </div>
+  </aside>
+</main>
+
+<div class="cmdbar">
+  <input id="cmd" type="text" placeholder='Type a command and press Enter (e.g. "help")  —  ↑/↓ for history' autocomplete="off" spellcheck="false" disabled />
+  <button id="sendBtn" disabled>Send</button>
+</div>
+
+<script>
+const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_RX      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // we WRITE here
+const NUS_TX      = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // we NOTIFY from here
+
+const $ = id => document.getElementById(id);
+const term=$('term'), statusEl=$('status'), dot=$('dot'), banner=$('banner');
+const connectBtn=$('connectBtn'), cmdInput=$('cmd'), sendBtn=$('sendBtn');
+
+let device=null, rxChar=null, txChar=null;
+const decoder=new TextDecoder(), encoder=new TextEncoder();
+const history=[]; let histIdx=-1;
+
+function showBanner(msg){ banner.textContent=msg; banner.classList.add('show'); }
+function hideBanner(){ banner.classList.remove('show'); }
+
+function print(text){
+  const atBottom = term.scrollTop + term.clientHeight >= term.scrollHeight - 4;
+  term.textContent += text;
+  if (atBottom) term.scrollTop = term.scrollHeight;
+}
+function echo(line){ print('\n> '+line+'\n'); }
+
+function setConnected(on){
+  dot.classList.toggle('on', on);
+  statusEl.textContent = on ? 'connected' : 'disconnected';
+  connectBtn.textContent = on ? 'Disconnect' : 'Connect';
+  cmdInput.disabled = !on; sendBtn.disabled = !on;
+  document.querySelectorAll('aside button').forEach(b=>b.disabled=!on);
+  if(on) cmdInput.focus();
+}
+
+if(!navigator.bluetooth){
+  showBanner('This browser has no Web Bluetooth. Use Chrome or Edge on desktop or Android (iOS/Safari is not supported).');
+  connectBtn.disabled = true;
+}
+
+async function connect(){
+  try{
+    showBanner('Requesting device…');
+    device = await navigator.bluetooth.requestDevice({
+      filters:[{services:[NUS_SERVICE]},{namePrefix:'Marauder'}],
+      optionalServices:[NUS_SERVICE]
+    });
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+    print('\n[connecting to '+(device.name||'device')+'…]\n');
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(NUS_SERVICE);
+    rxChar = await svc.getCharacteristic(NUS_RX);
+    txChar = await svc.getCharacteristic(NUS_TX);
+    await txChar.startNotifications();
+    txChar.addEventListener('characteristicvaluechanged', e=>{
+      print(decoder.decode(e.target.value));
+    });
+    hideBanner();
+    setConnected(true);
+    print('[connected]\n');
+  }catch(err){
+    showBanner('Connection failed: '+err.message);
+    print('\n[error: '+err.message+']\n');
+  }
+}
+
+function onDisconnected(){
+  setConnected(false);
+  print('\n[disconnected]\n');
+  showBanner('Link dropped. If a BLE feature was launched this is expected — click Connect again once it finishes.');
+}
+
+async function disconnect(){
+  if(device && device.gatt.connected) device.gatt.disconnect();
+}
+
+async function send(line){
+  if(!rxChar) return;
+  const data = encoder.encode(line + '\n');
+  try{
+    // Acknowledged write supports payloads larger than one MTU (browser splits it).
+    await rxChar.writeValue(data);
+  }catch(err){
+    print('\n[send error: '+err.message+']\n');
+  }
+}
+
+function runCommand(line){
+  line = line.trim();
+  if(!line) return;
+  echo(line);
+  if(history[history.length-1]!==line) history.push(line);
+  histIdx = history.length;
+  send(line);
+}
+
+// --- events ---
+connectBtn.onclick = ()=> (device && device.gatt.connected) ? disconnect() : connect();
+$('clearBtn').onclick = ()=> term.textContent='';
+sendBtn.onclick = ()=>{ runCommand(cmdInput.value); cmdInput.value=''; };
+cmdInput.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ runCommand(cmdInput.value); cmdInput.value=''; }
+  else if(e.key==='ArrowUp'){ if(histIdx>0){histIdx--; cmdInput.value=history[histIdx]||''; e.preventDefault();} }
+  else if(e.key==='ArrowDown'){ if(histIdx<history.length-1){histIdx++; cmdInput.value=history[histIdx]||'';} else {histIdx=history.length; cmdInput.value='';} }
+});
+document.querySelectorAll('aside button[data-cmd]').forEach(btn=>{
+  btn.onclick = ()=> runCommand(btn.dataset.cmd);
+});
+setConnected(false);
+</script>
+</body>
+</html>
