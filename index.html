@@ -95,6 +95,19 @@ drop the link — it reconnects on its own when that op ends.
       </div>
     </div>
     <div class="group">
+      <h2>Select target</h2>
+      <div style="display:flex;gap:6px;margin-bottom:6px">
+        <input id="selIdx" type="number" min="0" placeholder="index" inputmode="numeric"
+               style="width:76px;font-family:var(--mono);font-size:14px;color:var(--ink);background:#05080b;border:1px solid var(--line);border-radius:8px;padding:7px 8px" />
+        <button id="selAp" style="flex:1">Select AP #</button>
+        <button id="selSta" style="flex:1">Select STA #</button>
+      </div>
+      <div class="grid">
+        <button data-cmd="select -a all">all APs</button>
+        <button data-cmd="select -c all">all STAs</button>
+      </div>
+    </div>
+    <div class="group">
       <h2>Attacks · WiFi</h2>
       <div class="grid">
         <button data-cmd="attack -t deauth">deauth</button>
@@ -238,6 +251,14 @@ cmdInput.addEventListener('keydown', e=>{
 document.querySelectorAll('aside button[data-cmd]').forEach(btn=>{
   btn.onclick = ()=> runCommand(btn.dataset.cmd);
 });
+// Index-based target selection (reads the # field)
+function selByIndex(flag){
+  const v = $('selIdx').value.trim();
+  if(v==='') { $('selIdx').focus(); return; }
+  runCommand('select ' + flag + ' ' + v);   // e.g. "select -a 3" (AP) / "select -c 3" (station)
+}
+$('selAp').onclick  = ()=> selByIndex('-a');
+$('selSta').onclick = ()=> selByIndex('-c');
 setConnected(false);
 </script>
 </body>
