@@ -174,8 +174,8 @@
   /* ---------- responsive ---------- */
   @media (max-width:760px){
     main{ flex-direction:column; }
-    .screen-wrap{ padding:10px; min-height:40vh; }
-    aside{ width:auto; padding:0 10px 10px; }
+    .screen-wrap{ padding:10px; flex:4 1 0; min-height:132px; }
+    aside{ width:auto; padding:0 10px 10px; flex:6 1 0; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
     .keys{ grid-template-columns:1fr 1fr 1fr; }
     .faceplate{ flex-wrap:wrap; gap:10px; }
     .wordmark .sub{ display:none; }
