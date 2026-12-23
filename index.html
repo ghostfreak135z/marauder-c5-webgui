@@ -3,184 +3,339 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Marauder C5 — BLE Web Control</title>
+<meta name="theme-color" content="#0E1412" />
+<title>Marauder C5 — RF Control Set</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0b0f14; --panel:#121a23; --panel2:#0e151d; --line:#1f2d3a;
-    --ink:#e6edf3; --dim:#8aa0b4; --accent:#35d07f; --accent2:#2b8cff;
-    --warn:#ffb020; --danger:#ff4d4d; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --chassis:#0E1412; --panel:#161D1A; --key:#1C2421; --key-hi:#222d28;
+    --edge:#28332E; --edge-soft:#1e2621;
+    --silk:#D8D6C6; --silk-dim:#8A9187; --silk-faint:#5c645b;
+    --amber:#FFB22E; --amber-dim:#B97A1B; --amber-deep:#6b4a16;
+    --glass:#0A0F0D; --led:#57D070;
+    --hazard:#FF3B30; --hazard-deep:#4a1512;
+    --sans:'Saira Condensed','Oswald',system-ui,sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
-  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-       display:flex;flex-direction:column}
-  header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);
-         border-bottom:1px solid var(--line);flex-wrap:wrap}
-  header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.3px}
-  header h1 small{color:var(--dim);font-weight:400}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--danger);box-shadow:0 0 8px var(--danger);flex:0 0 auto}
-  .dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
-  .status{color:var(--dim);font-size:13px}
-  .spacer{flex:1}
-  button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);
-         border-radius:9px;padding:8px 12px;cursor:pointer;transition:.12s;white-space:nowrap}
-  button:hover:not(:disabled){border-color:var(--accent2);color:#fff}
-  button:disabled{opacity:.4;cursor:not-allowed}
-  button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:600}
-  button.danger{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:700}
-  main{flex:1;display:flex;min-height:0}
-  #term{flex:1;margin:0;padding:12px 14px;overflow:auto;white-space:pre-wrap;word-break:break-word;
-        font-family:var(--mono);font-size:13px;color:#cfe3d4;background:#05080b}
-  aside{width:300px;flex:0 0 auto;border-left:1px solid var(--line);background:var(--panel);
-        overflow:auto;padding:12px;display:flex;flex-direction:column;gap:14px}
-  .group h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:0 0 8px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .grid button{padding:8px 6px;font-size:13px}
-  .cmdbar{display:flex;gap:8px;padding:10px 12px;background:var(--panel);border-top:1px solid var(--line)}
-  .cmdbar input{flex:1;font-family:var(--mono);font-size:14px;color:var(--ink);background:#05080b;
-                border:1px solid var(--line);border-radius:9px;padding:10px 12px}
-  .cmdbar input:focus{outline:none;border-color:var(--accent2)}
-  #banner{display:none;padding:10px 14px;background:#2a1a00;color:var(--warn);border-bottom:1px solid #4a3200;font-size:13px}
-  #banner.show{display:block}
-  @media(max-width:720px){
-    main{flex-direction:column}
-    aside{width:auto;border-left:none;border-top:1px solid var(--line);max-height:46vh}
-    .grid{grid-template-columns:1fr 1fr 1fr}
+  body{
+    margin:0; background:var(--chassis); color:var(--silk);
+    font-family:var(--sans); font-size:16px; line-height:1.4;
+    display:flex; flex-direction:column; overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- faceplate header ---------- */
+  .faceplate{
+    display:flex; align-items:center; gap:14px;
+    padding:11px 16px; background:linear-gradient(#192220,#131a17);
+    border-bottom:1px solid #000;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 1px 0 #000;
+  }
+  .led{
+    width:13px; height:13px; border-radius:50%; flex:0 0 auto;
+    background:#4a1a1a; border:1px solid #000;
+    box-shadow:inset 0 0 3px #000;
+  }
+  .led.connecting{ background:var(--amber); box-shadow:0 0 9px var(--amber), inset 0 0 2px #fff6; animation:pulse 1s ease-in-out infinite; }
+  .led.on{ background:var(--led); box-shadow:0 0 9px var(--led), inset 0 0 2px #fff8; }
+  @keyframes pulse{ 0%,100%{opacity:.35} 50%{opacity:1} }
+
+  .wordmark{ display:flex; align-items:baseline; gap:8px; }
+  .wordmark b{ font-weight:700; letter-spacing:.06em; font-size:21px; color:var(--silk); }
+  .wordmark .tag{
+    font-family:var(--mono); font-size:11px; font-weight:600; color:var(--amber);
+    border:1px solid var(--amber-deep); border-radius:3px; padding:1px 5px; letter-spacing:.02em;
+  }
+  .wordmark .sub{ color:var(--silk-faint); font-size:13px; letter-spacing:.04em; }
+  .grow{ flex:1 }
+
+  .readouts{ display:flex; gap:18px; align-items:center; }
+  .gauge{ text-align:right; line-height:1.05; }
+  .gauge .lbl{ font-size:10px; letter-spacing:.18em; color:var(--silk-faint); text-transform:uppercase; }
+  .gauge .val{ font-family:var(--mono); font-size:14px; color:var(--amber-dim); }
+  .gauge .val.live{ color:var(--amber); }
+
+  .power{
+    font-family:var(--sans); font-weight:600; font-size:14px; letter-spacing:.08em;
+    color:var(--silk); background:var(--key); border:1px solid var(--edge);
+    border-radius:4px; padding:8px 14px; cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+    transition:border-color .12s, color .12s;
+  }
+  .power:hover{ border-color:var(--amber-dim); color:#fff; }
+  .power.live{ color:var(--led); border-color:#2d5a38; }
+
+  /* ---------- body split ---------- */
+  main{ flex:1; display:flex; min-height:0; }
+
+  /* readout screen */
+  .screen-wrap{ flex:1; min-width:0; padding:12px; display:flex; }
+  .screen{
+    flex:1; position:relative; border-radius:7px; overflow:hidden;
+    background:
+      radial-gradient(130% 90% at 50% 0%, rgba(255,178,46,.05), transparent 60%),
+      var(--glass);
+    border:1px solid #000;
+    box-shadow:inset 0 0 0 1px rgba(255,178,46,.06), inset 0 0 40px rgba(0,0,0,.7);
+  }
+  .screen::after{ /* scanlines */
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px);
+    mix-blend-mode:multiply; opacity:.5;
+  }
+  #readout{
+    position:absolute; inset:0; margin:0; padding:14px 16px; overflow:auto;
+    font-family:var(--mono); font-size:13px; line-height:1.5; white-space:pre-wrap; word-break:break-word;
+    color:var(--amber); text-shadow:0 0 5px rgba(255,178,46,.3);
+  }
+  #readout::-webkit-scrollbar{ width:9px }
+  #readout::-webkit-scrollbar-thumb{ background:#2a241a; border-radius:9px }
+
+  /* control deck */
+  aside{
+    width:320px; flex:0 0 auto; overflow-y:auto; padding:12px 12px 12px 0;
+    display:flex; flex-direction:column; gap:14px;
+  }
+  .sect{ border-top:1px solid var(--edge); padding-top:9px; }
+  .sect > h2{
+    margin:0 0 9px; font-family:var(--sans); font-weight:600; font-size:12px;
+    letter-spacing:.22em; text-transform:uppercase; color:var(--silk-dim);
+    display:flex; align-items:center; gap:8px;
+  }
+  .sect > h2::before{ content:""; width:7px; height:7px; background:var(--amber-dim); border-radius:1px; flex:0 0 auto; }
+  .keys{ display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+
+  /* engraved key-switch */
+  .key{
+    font-family:var(--mono); font-size:12.5px; font-weight:500; letter-spacing:.01em;
+    color:var(--amber-dim); background:linear-gradient(var(--key-hi),var(--key));
+    border:1px solid #0a0d0b; border-radius:4px; padding:9px 8px; cursor:pointer;
+    text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 1px 0 #000;
+    transition:color .1s, background .1s, box-shadow .06s;
+  }
+  .key:hover:not(:disabled){ color:var(--amber); background:linear-gradient(#273430,#1e2824); }
+  .key:active:not(:disabled){ box-shadow:inset 0 2px 4px rgba(0,0,0,.6); transform:translateY(1px); }
+  .key:disabled{ opacity:.4; cursor:not-allowed; }
+  .key:focus-visible{ outline:2px solid var(--amber); outline-offset:1px; }
+
+  .selrow{ display:flex; gap:7px; margin-bottom:7px; }
+  #selIdx{
+    width:92px; font-family:var(--mono); font-size:13px; color:var(--amber);
+    background:var(--glass); border:1px solid var(--edge); border-radius:4px; padding:8px 9px;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.5);
+  }
+  #selIdx::placeholder{ color:var(--silk-faint); }
+  #selIdx:focus{ outline:none; border-color:var(--amber-dim); }
+  .selrow .key{ flex:1; text-align:center; }
+
+  /* ---------- command bar ---------- */
+  .cmdbar{
+    display:flex; gap:9px; padding:10px 14px; align-items:stretch;
+    background:linear-gradient(#131a17,#0f1513); border-top:1px solid #000;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  .prompt{ display:flex; align-items:center; flex:1; background:var(--glass);
+    border:1px solid var(--edge); border-radius:5px; padding:0 10px; box-shadow:inset 0 1px 3px rgba(0,0,0,.5); }
+  .prompt span{ color:var(--amber-dim); font-family:var(--mono); margin-right:7px; }
+  #cmd{ flex:1; background:transparent; border:0; color:var(--amber); font-family:var(--mono); font-size:14px; padding:11px 0; }
+  #cmd:focus{ outline:none; }
+  #cmd::placeholder{ color:var(--silk-faint); }
+  .send{
+    font-family:var(--sans); font-weight:600; font-size:14px; letter-spacing:.09em; color:var(--silk);
+    background:var(--key); border:1px solid var(--edge); border-radius:5px; padding:0 18px; cursor:pointer;
+  }
+  .send:hover:not(:disabled){ border-color:var(--amber-dim); color:#fff; }
+  .send:disabled{ opacity:.4; cursor:not-allowed; }
+
+  .stop{
+    font-family:var(--sans); font-weight:700; font-size:16px; letter-spacing:.14em; color:#fff;
+    background:
+      repeating-linear-gradient(45deg, rgba(0,0,0,.22) 0 9px, transparent 9px 18px),
+      linear-gradient(#ff4d42,#e22a20);
+    border:1px solid #000; border-radius:5px; padding:0 22px; cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 1px var(--hazard-deep);
+    display:flex; align-items:center; gap:8px;
+  }
+  .stop::before{ content:""; width:11px; height:11px; background:#fff; border-radius:1px; }
+  .stop:hover:not(:disabled){ filter:brightness(1.08); }
+  .stop:active:not(:disabled){ transform:translateY(1px); box-shadow:inset 0 2px 5px rgba(0,0,0,.4); }
+  .stop:disabled{ opacity:.45; cursor:not-allowed; }
+
+  /* ---------- notice banner ---------- */
+  #banner{ display:none; padding:9px 16px; background:#2a1c00; color:var(--amber);
+    border-bottom:1px solid #4a3200; font-family:var(--mono); font-size:12.5px; }
+  #banner.show{ display:block; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:760px){
+    main{ flex-direction:column; }
+    .screen-wrap{ padding:10px; min-height:40vh; }
+    aside{ width:auto; padding:0 10px 10px; }
+    .keys{ grid-template-columns:1fr 1fr 1fr; }
+    .faceplate{ flex-wrap:wrap; gap:10px; }
+    .wordmark .sub{ display:none; }
+    .readouts{ order:3; width:100%; justify-content:flex-start; gap:22px; }
+    .gauge{ text-align:left; }
+    .stop{ padding:0 16px; font-size:15px; }
+    .send{ display:none; } /* Enter key sends; saves thumb space on mobile */
+  }
+  @media (prefers-reduced-motion:reduce){
+    .led.connecting{ animation:none; }
+    #readout{ text-shadow:none; }
+    .key,.stop{ transition:none; }
   }
 </style>
 </head>
 <body>
-<header>
-  <span id="dot" class="dot"></span>
-  <h1>Marauder&nbsp;C5 <small>BLE Web Control</small></h1>
-  <span id="status" class="status">disconnected</span>
-  <span class="spacer"></span>
-  <button id="connectBtn" class="primary">Connect</button>
-  <button id="clearBtn" title="Clear terminal">Clear</button>
-</header>
+  <header class="faceplate">
+    <span id="led" class="led" aria-hidden="true"></span>
+    <div class="wordmark">
+      <b>MARAUDER</b><span class="tag">C5</span>
+      <span class="sub">dual-band rf control</span>
+    </div>
+    <span class="grow"></span>
+    <div class="readouts">
+      <div class="gauge"><div class="lbl">link</div><div id="linkState" class="val">down</div></div>
+      <div class="gauge"><div class="lbl">rx bytes</div><div id="rxCount" class="val">0</div></div>
+    </div>
+    <button id="powerBtn" class="power">CONNECT</button>
+  </header>
 
-<div id="banner"></div>
+  <div id="banner"></div>
 
-<main>
-  <pre id="term">Marauder C5 — BLE Web Control
---------------------------------
-1. Power the XIAO ESP32-C5 (USB or power bank).
-2. Click "Connect" and pick "Marauder-C5".
-3. Type a command below, or use the buttons. Try: help
+  <main>
+    <div class="screen-wrap">
+      <div class="screen">
+<pre id="readout" role="log" aria-live="off">MARAUDER C5  ·  dual-band rf control set
+────────────────────────────────────────
+Power the C5 (power bank), press CONNECT, choose the device.
+Fire a command below, or use the deck. Start with: help
 
-Note: launching a WiFi scan/attack keeps this BLE link up.
-Launching a BLE feature (blespam/findmy/sniffbt) may briefly
-drop the link — it reconnects on its own when that op ends.
+Wi-Fi scans/attacks keep this Bluetooth link up.
+A Bluetooth op (blespam/findmy/sniffbt) may drop it briefly;
+it re-links on its own when that op ends.
 
 </pre>
-  <aside>
-    <div class="group">
-      <h2>Scan · WiFi</h2>
-      <div class="grid">
-        <button data-cmd="scanall">scan all</button>
-        <button data-cmd="recon wifi">recon wifi</button>
-        <button data-cmd="sniffbeacon">beacons</button>
-        <button data-cmd="sniffprobe">probes</button>
-        <button data-cmd="sniffdeauth">deauths</button>
-        <button data-cmd="sniffpmkid">pmkid</button>
       </div>
     </div>
-    <div class="group">
-      <h2>Target lists</h2>
-      <div class="grid">
-        <button data-cmd="list -a">list APs</button>
-        <button data-cmd="list -s">list STAs</button>
-        <button data-cmd="list -c">list SSIDs</button>
-        <button data-cmd="channel">channel</button>
-      </div>
-    </div>
-    <div class="group">
-      <h2>Select target</h2>
-      <div style="display:flex;gap:6px;margin-bottom:6px">
-        <input id="selIdx" type="text" inputmode="numeric" pattern="[0-9,]*" placeholder="e.g. 1,3,5"
-               style="width:100px;font-family:var(--mono);font-size:14px;color:var(--ink);background:#05080b;border:1px solid var(--line);border-radius:8px;padding:7px 8px" />
-        <button id="selAp" style="flex:1">Select AP #</button>
-        <button id="selSta" style="flex:1">Select STA #</button>
-      </div>
-      <div class="grid">
-        <button data-cmd="select -a all">all APs</button>
-        <button data-cmd="select -c all">all STAs</button>
-      </div>
-    </div>
-    <div class="group">
-      <h2>Attacks · WiFi</h2>
-      <div class="grid">
-        <button data-cmd="attack -t deauth">deauth</button>
-        <button data-cmd="attack -t beacon">beacon</button>
-        <button data-cmd="attack -t probe">probe</button>
-        <button data-cmd="attack -t rickroll">rickroll</button>
-      </div>
-    </div>
-    <div class="group">
-      <h2>Bluetooth</h2>
-      <div class="grid">
-        <button data-cmd="sniffbt">sniffbt</button>
-        <button data-cmd="blespam -t all">blespam</button>
-        <button data-cmd="findmy">findmy</button>
-        <button data-cmd="sniffskim">skimmers</button>
-      </div>
-    </div>
-    <div class="group">
-      <h2>Info · GPS</h2>
-      <div class="grid">
-        <button data-cmd="help">help</button>
-        <button data-cmd="settings">settings</button>
-        <button data-cmd="gpsdata">gpsdata</button>
-        <button data-cmd="reboot">reboot</button>
-      </div>
-    </div>
-    <div class="group">
-      <h2>Control</h2>
-      <button id="stopBtn" class="danger" style="width:100%" data-cmd="stopscan -f">■ STOP (stopscan)</button>
-    </div>
-  </aside>
-</main>
 
-<div class="cmdbar">
-  <input id="cmd" type="text" placeholder='Type a command and press Enter (e.g. "help")  —  ↑/↓ for history' autocomplete="off" spellcheck="false" disabled />
-  <button id="sendBtn" disabled>Send</button>
-</div>
+    <aside>
+      <section class="sect">
+        <h2>Scan · signal</h2>
+        <div class="keys">
+          <button class="key" data-cmd="scanall">scanall</button>
+          <button class="key" data-cmd="recon wifi">recon wifi</button>
+          <button class="key" data-cmd="sniffbeacon">sniffbeacon</button>
+          <button class="key" data-cmd="sniffprobe">sniffprobe</button>
+          <button class="key" data-cmd="sniffdeauth">sniffdeauth</button>
+          <button class="key" data-cmd="sniffpmkid">sniffpmkid</button>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2>Target</h2>
+        <div class="keys" style="margin-bottom:7px">
+          <button class="key" data-cmd="list -a">list -a</button>
+          <button class="key" data-cmd="list -s">list -s</button>
+          <button class="key" data-cmd="list -c">list -c</button>
+          <button class="key" data-cmd="channel">channel</button>
+        </div>
+        <div class="selrow">
+          <input id="selIdx" type="text" inputmode="numeric" pattern="[0-9,]*" placeholder="e.g. 1,3,5" aria-label="target index list" />
+          <button id="selAp" class="key">sel AP#</button>
+          <button id="selSta" class="key">sel STA#</button>
+        </div>
+        <div class="keys">
+          <button class="key" data-cmd="select -a all">all APs</button>
+          <button class="key" data-cmd="select -c all">all STAs</button>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2>Attack</h2>
+        <div class="keys">
+          <button class="key" data-cmd="attack -t deauth">deauth</button>
+          <button class="key" data-cmd="attack -t beacon">beacon</button>
+          <button class="key" data-cmd="attack -t probe">probe</button>
+          <button class="key" data-cmd="attack -t rickroll">rickroll</button>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2>Bluetooth</h2>
+        <div class="keys">
+          <button class="key" data-cmd="sniffbt">sniffbt</button>
+          <button class="key" data-cmd="blespam -t all">blespam</button>
+          <button class="key" data-cmd="findmy">findmy</button>
+          <button class="key" data-cmd="sniffskim">sniffskim</button>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2>System</h2>
+        <div class="keys">
+          <button class="key" data-cmd="help">help</button>
+          <button class="key" data-cmd="settings">settings</button>
+          <button class="key" data-cmd="gpsdata">gpsdata</button>
+          <button class="key" data-cmd="reboot">reboot</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div class="cmdbar">
+    <label class="prompt"><span>&gt;</span>
+      <input id="cmd" type="text" autocomplete="off" spellcheck="false" placeholder="type a command — Enter to send, ↑/↓ history" disabled />
+    </label>
+    <button id="sendBtn" class="send" disabled>SEND</button>
+    <button id="stopBtn" class="stop" data-cmd="stopscan -f" disabled>STOP</button>
+  </div>
 
 <script>
-const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
-const NUS_RX      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // we WRITE here
-const NUS_TX      = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // we NOTIFY from here
+const NUS_SERVICE='6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e';  // we WRITE
+const NUS_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';  // we NOTIFY
 
-const $ = id => document.getElementById(id);
-const term=$('term'), statusEl=$('status'), dot=$('dot'), banner=$('banner');
-const connectBtn=$('connectBtn'), cmdInput=$('cmd'), sendBtn=$('sendBtn');
+const $=id=>document.getElementById(id);
+const readout=$('readout'), led=$('led'), linkState=$('linkState'), rxCount=$('rxCount');
+const powerBtn=$('powerBtn'), cmdInput=$('cmd'), sendBtn=$('sendBtn'), banner=$('banner');
 
-let device=null, rxChar=null, txChar=null;
+let device=null, rxChar=null, txChar=null, rxBytes=0;
 const decoder=new TextDecoder(), encoder=new TextEncoder();
 const history=[]; let histIdx=-1;
 
-function showBanner(msg){ banner.textContent=msg; banner.classList.add('show'); }
+function showBanner(m){ banner.textContent=m; banner.classList.add('show'); }
 function hideBanner(){ banner.classList.remove('show'); }
 
 function print(text){
-  const atBottom = term.scrollTop + term.clientHeight >= term.scrollHeight - 4;
-  term.textContent += text;
-  if (atBottom) term.scrollTop = term.scrollHeight;
+  const atBottom = readout.scrollTop + readout.clientHeight >= readout.scrollHeight - 4;
+  readout.textContent += text;
+  if(atBottom) readout.scrollTop = readout.scrollHeight;
 }
 function echo(line){ print('\n> '+line+'\n'); }
 
+function setLed(state){ // 'off' | 'connecting' | 'on'
+  led.className = 'led' + (state==='on'?' on':state==='connecting'?' connecting':'');
+}
 function setConnected(on){
-  dot.classList.toggle('on', on);
-  statusEl.textContent = on ? 'connected' : 'disconnected';
-  connectBtn.textContent = on ? 'Disconnect' : 'Connect';
-  cmdInput.disabled = !on; sendBtn.disabled = !on;
-  document.querySelectorAll('aside button').forEach(b=>b.disabled=!on);
+  setLed(on?'on':'off');
+  linkState.textContent = on?'up':'down';
+  linkState.classList.toggle('live', on);
+  powerBtn.textContent = on?'DISCONNECT':'CONNECT';
+  powerBtn.classList.toggle('live', on);
+  cmdInput.disabled=!on; sendBtn.disabled=!on; $('stopBtn').disabled=!on;
+  document.querySelectorAll('aside button, .selrow .key').forEach(b=>b.disabled=!on);
   if(on) cmdInput.focus();
 }
 
 if(!navigator.bluetooth){
-  showBanner('This browser has no Web Bluetooth. Use Chrome or Edge on desktop or Android (iOS/Safari is not supported).');
-  connectBtn.disabled = true;
+  showBanner('No Web Bluetooth here. Use Chrome or Edge (desktop or Android). iOS/Safari is unsupported.');
+  powerBtn.disabled=true;
 }
 
 async function connect(){
@@ -191,74 +346,63 @@ async function connect(){
       optionalServices:[NUS_SERVICE]
     });
     device.addEventListener('gattserverdisconnected', onDisconnected);
-    print('\n[connecting to '+(device.name||'device')+'…]\n');
+    setLed('connecting'); linkState.textContent='link…';
+    print('\n[linking to '+(device.name||'device')+'…]\n');
     const server = await device.gatt.connect();
     const svc = await server.getPrimaryService(NUS_SERVICE);
     rxChar = await svc.getCharacteristic(NUS_RX);
     txChar = await svc.getCharacteristic(NUS_TX);
     await txChar.startNotifications();
     txChar.addEventListener('characteristicvaluechanged', e=>{
-      print(decoder.decode(e.target.value));
+      const v=e.target.value;
+      rxBytes += v.byteLength; rxCount.textContent = rxBytes.toLocaleString();
+      rxCount.classList.add('live');
+      print(decoder.decode(v));
     });
-    hideBanner();
-    setConnected(true);
-    print('[connected]\n');
+    hideBanner(); setConnected(true); print('[linked]\n');
   }catch(err){
+    setLed('off'); linkState.textContent='down';
     showBanner('Connection failed: '+err.message);
     print('\n[error: '+err.message+']\n');
   }
 }
-
 function onDisconnected(){
   setConnected(false);
-  print('\n[disconnected]\n');
-  showBanner('Link dropped. If a BLE feature was launched this is expected — click Connect again once it finishes.');
+  print('\n[link dropped]\n');
+  showBanner('Link dropped. If a Bluetooth op was launched this is expected — press CONNECT when it finishes.');
 }
-
-async function disconnect(){
-  if(device && device.gatt.connected) device.gatt.disconnect();
-}
+async function disconnect(){ if(device && device.gatt.connected) device.gatt.disconnect(); }
 
 async function send(line){
   if(!rxChar) return;
-  const data = encoder.encode(line + '\n');
-  try{
-    // Acknowledged write supports payloads larger than one MTU (browser splits it).
-    await rxChar.writeValue(data);
-  }catch(err){
-    print('\n[send error: '+err.message+']\n');
-  }
+  try{ await rxChar.writeValue(encoder.encode(line+'\n')); }
+  catch(err){ print('\n[send error: '+err.message+']\n'); }
 }
-
 function runCommand(line){
-  line = line.trim();
-  if(!line) return;
+  line=line.trim(); if(!line) return;
   echo(line);
   if(history[history.length-1]!==line) history.push(line);
-  histIdx = history.length;
+  histIdx=history.length;
   send(line);
 }
 
-// --- events ---
-connectBtn.onclick = ()=> (device && device.gatt.connected) ? disconnect() : connect();
-$('clearBtn').onclick = ()=> term.textContent='';
+powerBtn.onclick = ()=> (device && device.gatt.connected) ? disconnect() : connect();
 sendBtn.onclick = ()=>{ runCommand(cmdInput.value); cmdInput.value=''; };
 cmdInput.addEventListener('keydown', e=>{
   if(e.key==='Enter'){ runCommand(cmdInput.value); cmdInput.value=''; }
-  else if(e.key==='ArrowUp'){ if(histIdx>0){histIdx--; cmdInput.value=history[histIdx]||''; e.preventDefault();} }
-  else if(e.key==='ArrowDown'){ if(histIdx<history.length-1){histIdx++; cmdInput.value=history[histIdx]||'';} else {histIdx=history.length; cmdInput.value='';} }
+  else if(e.key==='ArrowUp'){ if(histIdx>0){ histIdx--; cmdInput.value=history[histIdx]||''; e.preventDefault(); } }
+  else if(e.key==='ArrowDown'){ if(histIdx<history.length-1){ histIdx++; cmdInput.value=history[histIdx]||''; } else { histIdx=history.length; cmdInput.value=''; } }
 });
-document.querySelectorAll('aside button[data-cmd]').forEach(btn=>{
-  btn.onclick = ()=> runCommand(btn.dataset.cmd);
-});
-// Index-based target selection (reads the # field)
+document.querySelectorAll('button[data-cmd]').forEach(btn=>{ btn.onclick=()=>runCommand(btn.dataset.cmd); });
+
 function selByIndex(flag){
-  const v = $('selIdx').value.replace(/\s+/g,'');   // allow "1,3,5"; strip spaces
-  if(v==='' || !/^[0-9]+(,[0-9]+)*$/.test(v)) { $('selIdx').focus(); return; }
-  runCommand('select ' + flag + ' ' + v);   // e.g. "select -a 1,3,5" (APs) / "select -c 2" (station)
+  const v = $('selIdx').value.replace(/\s+/g,'');
+  if(v==='' || !/^[0-9]+(,[0-9]+)*$/.test(v)){ $('selIdx').focus(); return; }
+  runCommand('select '+flag+' '+v);
 }
-$('selAp').onclick  = ()=> selByIndex('-a');
+$('selAp').onclick = ()=> selByIndex('-a');
 $('selSta').onclick = ()=> selByIndex('-c');
+
 setConnected(false);
 </script>
 </body>
